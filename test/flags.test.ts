@@ -1,0 +1,7 @@
+import test from"node:test";import assert from"node:assert/strict";import{bucket,evaluate,flags,matches}from"../src/flags.ts";
+test("bucketing is stable for a flag and identity",()=>{assert.equal(bucket("checkout","user-42"),bucket("checkout","user-42"));assert.ok(bucket("checkout","user-42")>=0&&bucket("checkout","user-42")<100)});
+test("bucketing changes independently between flags",()=>assert.notEqual(bucket("checkout","user-42"),bucket("search","user-42")));
+test("targeting operators handle exact, set, and substring matching",()=>{const context={key:"1",plan:"pro",email:"dev@canarykit.dev"};assert.ok(matches({attribute:"plan",operator:"equals",value:"pro"},context));assert.ok(matches({attribute:"plan",operator:"oneOf",value:["pro","enterprise"]},context));assert.ok(matches({attribute:"email",operator:"contains",value:"@canarykit.dev"},context))});
+test("explicit targets take priority over percentage rules",()=>{const result=evaluate(flags[0],{key:"customer-1",plan:"enterprise",country:"US"});assert.equal(result.variation,"treatment");assert.equal(result.reason,"TARGET_MATCH")});
+test("disabled flags always return the default",()=>{const result=evaluate(flags[2],{key:"customer-1",plan:"enterprise"});assert.equal(result.reason,"FLAG_DISABLED");assert.equal(result.value,"v1")});
+test("evaluation returns an explainable decision",()=>{const result=evaluate(flags[0],{key:"customer-2",country:"FR"});assert.equal(result.reason,"FALLTHROUGH");assert.equal(result.flagKey,"new-checkout");assert.ok(result.requestId)});
