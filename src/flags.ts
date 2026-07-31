@@ -13,6 +13,7 @@ export function bucket(flagKey:string,contextKey:string):number{
 const attribute=(context:Context,name:string):unknown=>name==="key"?context.key:(context as Record<string,unknown>)[name]??context.attributes?.[name];
 export function matches(condition:Condition,context:Context):boolean{
  const actual=attribute(context,condition.attribute);
+ if(actual===undefined||actual===null)return false;
  if(condition.operator==="equals")return String(actual)===String(condition.value);
  if(condition.operator==="oneOf")return Array.isArray(condition.value)&&condition.value.map(String).includes(String(actual));
  return typeof actual==="string"&&typeof condition.value==="string"&&actual.includes(condition.value);
