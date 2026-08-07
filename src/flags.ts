@@ -18,12 +18,13 @@ export function matches(condition:Condition,context:Context):boolean{
  if(condition.operator==="oneOf")return Array.isArray(condition.value)&&condition.value.map(String).includes(String(actual));
  return typeof actual==="string"&&typeof condition.value==="string"&&actual.includes(condition.value);
 }
+const validPercentage=(value:number)=>Number.isFinite(value)&&value>=0&&value<=100;
 export function evaluate(flag:Flag,context:Context):Evaluation{
  const assignedBucket=bucket(flag.key,context.key),requestId=randomUUID();
  if(!flag.enabled)return{flagKey:flag.key,variation:flag.defaultVariation,value:flag.variations[flag.defaultVariation],reason:"FLAG_DISABLED",bucket:assignedBucket,requestId};
  for(const rule of flag.rules){
   if(rule.conditions.every(condition=>matches(condition,context))){
-   if(rule.percentage===undefined||assignedBucket<rule.percentage)return{flagKey:flag.key,variation:rule.variation,value:flag.variations[rule.variation],reason:rule.percentage===undefined?"TARGET_MATCH":"ROLLOUT_MATCH",ruleId:rule.id,bucket:assignedBucket,requestId};
+   if(rule.percentage===undefined||validPercentage(rule.percentage)&&assignedBucket<rule.percentage)return{flagKey:flag.key,variation:rule.variation,value:flag.variations[rule.variation],reason:rule.percentage===undefined?"TARGET_MATCH":"ROLLOUT_MATCH",ruleId:rule.id,bucket:assignedBucket,requestId};
   }
  }
  return{flagKey:flag.key,variation:flag.defaultVariation,value:flag.variations[flag.defaultVariation],reason:"FALLTHROUGH",bucket:assignedBucket,requestId};
